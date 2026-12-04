@@ -2,52 +2,42 @@
 
 **A structural JSON/YAML diff tool that ignores key ordering, whitespace, and formatting differences while highlighting semantic data changes. Built for API payload testing and config comparison.**
 
-When comparing test fixtures or CI output, standard tools flag false positives whenever JSON keys are reordered or indentation styles differ between YAML and JSON files. This creates noise in pull requests and wastes hours investigating phantom changes.
+Tired of Git diffs cluttered by reordered JSON keys or YAML indentation shifts? Knitdiff parses data structures into normalized in-memory trees before comparison so you only see actual content changes.
 
 ## Example
 
 ```bash
-$ knitdiff tests/fixtures/old.json tests/fixtures/spec.yaml
-~ user.roles: ['admin', 'viewer'] -> ['admin', 'editor', 'viewer']
-+ user.metadata.last_login: 2023-10-01
-- user.metadata.legacy_id: 9912
+$ knitdiff tests/fixtures/old.json tests/fixtures/new.json
+- "status": "pending"
++ "status": "active"
+  "id": 42
 ```
 
 ## Install
 
 ```bash
-pip install -e ".[dev]"
+pip install -e .
 ```
 
 ## Usage
 
 ```bash
-knitdiff old.json new.yaml           # Compare two files (auto-detects JSON/YAML)
-knitdiff old.json new.json --quiet   # Exit status only (0 if identical, 1 if diff)
+# Compare two JSON or YAML files
+knitdiff file1.json file2.yaml
+
+# Compare with color output disabled
+knitdiff --no-color file1.json file2.json
 ```
 
 ## How it works
 
-- Parses input streams into native Python data structures using standard JSON and YAML parsers.
-- Normalizes data types (such as mapping standard scalar representations and standardizing container types).
-- Walks both data trees recursively to construct a unified structural representation.
-- Computes semantic diffs by comparing key-value pairs independently of dictionary insertion order.
-- Emits line-oriented diff paths indicating added (+), removed (-), and modified (~) values.
+- Parses JSON and YAML files into Python data structures.
+- Normalizes key order and scalar type representations.
+- Compares structural nodes recursively.
+- Emits line-oriented colored diff output with added, removed, and modified indicators.
 
 ## Limitations
 
-- Does not support streaming input or extremely massive files exceeding available RAM.
-- Circular references in custom object graphs are not supported.
-- Comments inside YAML files are stripped during parsing and cannot be diffed.
-
-## Development
-
-```bash
-pip install -e ".[dev]"
-pytest -q
-ruff check .
-```
-
-## License
-
-MIT -- see [LICENSE](LICENSE).
+- Massive files: Entire structures are loaded and traversed in memory, which may cause high memory consumption or slowdowns on multi-megabyte documents.
+- Circular references: Standard JSON and YAML parsers do not support self-referential or circular data structures; inputs with circular references will raise recursion or serialization errors.
+- Comments: YAML structural comments are ignored and stripped during parsing, so comment modifications will not appear in the diff.
